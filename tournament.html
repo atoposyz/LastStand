@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>极限二选一 · 我的本命歌单</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   靛青 + 丁香，远离 AI 奶油模板
+   ═══════════════════════════════════════ */
+:root {
+  --bg:       #f3f0f8;
+  --surface:  #ffffff;
+  --ink:      #2d2a38;
+  --muted:    #9a94a8;
+  --accent:   #6c5b9e;
+  --warm:     #d4857b;
+  --border:   #e4dfee;
+  --hover:    #f7f4fd;
+  --shadow:   0 2px 10px rgba(45,30,70,0.05);
+  --shadow-md: 0 6px 24px rgba(45,30,70,0.10);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 18% 8%,  rgba(108,91,158,0.04) 0%, transparent 55%),
+    radial-gradient(ellipse at 82% 92%, rgba(212,133,123,0.05) 0%, transparent 55%);
+  min-height: 100vh;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+/* ═══ 头部 ═══ */
+.header { text-align: center; padding: 40px 20px 0; }
+.header h1 {
+  font-size: 22px; font-weight: 700; color: var(--accent);
+  letter-spacing: 5px; margin-bottom: 2px;
+}
+.header .sub { font-size: 12.5px; color: var(--muted); }
+
+.toolbar {
+  display: flex; justify-content: center; align-items: center;
+  gap: 10px; margin-top: 20px; flex-wrap: wrap;
+}
+.toolbar button {
+  font-family: inherit; font-size: 13px; padding: 8px 20px;
+  border-radius: 20px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink);
+  cursor: pointer; transition: all 0.2s;
+  box-shadow: var(--shadow);
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.toolbar button:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--shadow-md); }
+.toolbar button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.toolbar button.primary:hover { background: #5c4d8a; }
+.toolbar button:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.toolbar .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+.hint {
+  text-align: center; font-size: 11px; color: var(--muted);
+  margin-top: 10px; opacity: 0.8;
+}
+
+/* ═══ 进度 ═══ */
+.progress-wrap {
+  max-width: 400px; margin: 14px auto 0;
+  display: flex; align-items: center; gap: 10px;
+}
+.progress-bar { flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--warm));
+  border-radius: 99px; transition: width 0.4s ease;
+}
+.progress-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ═══ Bracket ═══ */
+.scroll-wrap { overflow-x: auto; padding: 16px 0 36px; }
+.bracket {
+  display: flex; gap: 8px; min-width: max-content;
+  padding: 0 24px 20px; justify-content: center;
+}
+.round { display: flex; flex-direction: column; justify-content: space-around; }
+.round-head { text-align: center; margin-bottom: 2px; }
+.round-head span { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 1px; }
+
+/* ── 卡槽 ── */
+.slot {
+  position: relative;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; word-break: break-word; overflow: visible;
+  margin: 1.5px 0;
+  box-shadow: var(--shadow);
+}
+.slot:hover { border-color: #c4bce0; box-shadow: 0 3px 14px rgba(108,91,158,0.10); }
+.slot.empty { border-style: dashed; background: #faf9fd; }
+.slot.empty:hover { border-color: var(--accent); background: var(--hover); }
+.slot.popper { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(108,91,158,0.22) !important; z-index: 10; }
+.slot.editing { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(108,91,158,0.25) !important; z-index: 10; }
+.slot input {
+  width: 100%; height: 100%; border: none; outline: none;
+  background: #efeaf9; color: var(--ink); text-align: center;
+  font-family: inherit; font-size: inherit; padding: 2px 6px;
+  border-radius: 6px; caret-color: var(--accent);
+}
+.slot .text {
+  padding: 2px 7px; line-height: 1.3; font-size: 11.5px;
+  color: var(--ink); user-select: none; pointer-events: none;
+}
+.slot .text.ghost { color: #d0cce0; }
+
+/* ── 冠军 ── */
+.slot.champion {
+  border: 2px solid var(--accent) !important;
+  background: linear-gradient(135deg, #f8f5ff, #fef5f5) !important;
+  box-shadow: 0 6px 30px rgba(108,91,158,0.14);
+}
+.slot.champion .text { font-size: 15px; font-weight: 700; color: var(--accent); }
+.slot.champion::before {
+  content: '👑'; position: absolute; top: -12px; left: 50%;
+  transform: translateX(-50%); font-size: 16px;
+}
+
+/* ── 连接线 ── */
+.connectors { display: flex; flex-direction: column; width: 16px; flex-shrink: 0; }
+.conn-dot { position: relative; display: flex; align-items: center; justify-content: center; margin: 1.5px 0; }
+.conn-dot::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%;
+  height: 1px; background: #d8d2e8;
+}
+.conn-dot.merge::after {
+  content: ''; position: absolute; left: 50%; top: 0; bottom: 0;
+  width: 1px; background: #d8d2e8;
+}
+.conn-dot.merge::before {
+  left: calc(50% - 4px); right: auto;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #fff; border: 1.5px solid var(--accent);
+  top: 50%; transform: translateY(-50%);
+}
+
+/* ── 各列尺寸 ── */
+.s64 .slot { width: 118px; height: 38px; }
+.s32 .slot { width: 124px; height: 38px; }
+.s16 .slot { width: 130px; height: 42px; }
+.s8  .slot { width: 138px; height: 48px; }
+.s4  .slot { width: 148px; height: 56px; }
+.s2  .slot { width: 160px; height: 66px; }
+.s1  .slot { width: 175px; height: 80px; }
+
+/* ═══ 弹出菜单 ═══ */
+.popover {
+  position: fixed;
+  z-index: 500;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(30,25,45,0.22);
+  border: 1px solid var(--border);
+  padding: 14px;
+  min-width: 180px;
+  animation: popIn 0.18s ease;
+}
+@keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.popover .pop-title {
+  font-size: 11px; color: var(--muted); letter-spacing: 1px;
+  margin-bottom: 10px; text-align: center;
+}
+.popover .pop-options {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.popover .pop-opt {
+  font-family: inherit; font-size: 13px; padding: 8px 14px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: #faf9fd; color: var(--ink); cursor: pointer;
+  transition: all 0.15s; text-align: left;
+}
+.popover .pop-opt:hover {
+  border-color: var(--accent); background: var(--hover);
+}
+.popover .pop-opt .opt-label {
+  font-size: 10px; color: var(--muted); margin-right: 6px;
+}
+.popover .pop-divider {
+  display: flex; align-items: center; gap: 8px; margin: 4px 0;
+  font-size: 10px; color: var(--muted);
+}
+.popover .pop-divider::before,
+.popover .pop-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.popover .pop-input-row {
+  display: flex; gap: 6px; margin-top: 2px;
+}
+.popover .pop-input-row input {
+  flex: 1; font-family: inherit; font-size: 12px; padding: 7px 10px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: #faf9fd; color: var(--ink); outline: none;
+}
+.popover .pop-input-row input:focus { border-color: var(--accent); }
+.popover .pop-input-row button {
+  font-family: inherit; font-size: 11px; padding: 7px 12px;
+  border-radius: 8px; border: none; background: var(--accent);
+  color: #fff; cursor: pointer; white-space: nowrap;
+}
+
+/* ═══ 对战浮层 ═══ */
+.battle-overlay {
+  position: fixed; inset: 0;
+  background: rgba(30,25,45,0.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; backdrop-filter: blur(8px);
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.battle-card {
+  background: var(--surface); border-radius: 24px;
+  padding: 28px 36px 30px; text-align: center;
+  max-width: 520px; width: 92%;
+  box-shadow: 0 24px 64px rgba(30,25,45,0.28);
+}
+.battle-round { font-size: 11px; color: var(--muted); letter-spacing: 3px; margin-bottom: 4px; }
+.battle-prompt { font-size: 16px; color: var(--ink); margin-bottom: 22px; font-weight: 600; }
+.battle-choices { display: flex; gap: 14px; align-items: stretch; }
+.battle-choice {
+  flex: 1; background: #faf9fd; border: 2px solid var(--border);
+  border-radius: 18px; padding: 30px 14px; cursor: pointer;
+  transition: all 0.2s; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  min-height: 100px; gap: 4px;
+}
+.battle-choice:hover {
+  border-color: var(--accent); background: var(--hover);
+  box-shadow: 0 8px 28px rgba(108,91,158,0.15); transform: translateY(-2px);
+}
+.battle-choice .label { font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 1px; }
+.battle-choice .name { font-size: 16px; font-weight: 600; color: var(--ink); word-break: break-word; }
+.battle-close {
+  margin-top: 20px; font-size: 12px; color: var(--muted);
+  cursor: pointer; background: none; border: none; font-family: inherit;
+}
+
+/* ═══ 分享弹窗 ═══ */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(30,25,45,0.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 300; backdrop-filter: blur(4px);
+}
+.modal-card {
+  background: var(--surface); border-radius: 20px;
+  padding: 28px 32px; max-width: 520px; width: 92%;
+  box-shadow: 0 20px 60px rgba(30,25,45,0.25); text-align: center;
+}
+.modal-card h3 { font-size: 17px; color: var(--accent); margin-bottom: 14px; }
+.modal-card textarea {
+  width: 100%; height: 150px; border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; font-family: inherit;
+  font-size: 13px; color: var(--ink); background: #faf9fd;
+  resize: vertical; outline: none; line-height: 1.7;
+}
+.modal-card textarea:focus { border-color: var(--accent); }
+.modal-card .btns { margin-top: 14px; display: flex; gap: 10px; justify-content: center; }
+.modal-card .btns button {
+  font-family: inherit; font-size: 13px; padding: 8px 24px;
+  border-radius: 20px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.modal-card .btns button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* toast */
+.toast {
+  position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: #fff; padding: 10px 28px;
+  border-radius: 24px; font-size: 13px; z-index: 400;
+  animation: toastIn 2s ease forwards; pointer-events: none;
+}
+@keyframes toastIn {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  12%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+  75%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ═══ responsive ═══ */
+@media (max-width: 1000px) {
+  .bracket { gap: 3px; padding: 0 8px 20px; }
+  .connectors { width: 8px; }
+  .s64 .slot { width: 80px; height: 30px; }
+  .s32 .slot { width: 84px; height: 30px; }
+  .s16 .slot { width: 88px; height: 32px; }
+  .s8  .slot { width: 94px; height: 36px; }
+  .s4  .slot { width: 100px; height: 42px; }
+  .s2  .slot { width: 108px; height: 48px; }
+  .s1  .slot { width: 116px; height: 58px; }
+  .slot .text { font-size: 9.5px; }
+  .slot.champion .text { font-size: 12px; }
+}
+
+/* ═══ 对战池面板 ═══ */
+.pool-overlay {
+  position: fixed; inset: 0; background: rgba(30,25,45,0.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 300; backdrop-filter: blur(4px);
+}
+.pool-card {
+  background: var(--surface); border-radius: 20px;
+  padding: 24px 28px; max-width: 620px; width: 94%;
+  max-height: 80vh; display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(30,25,45,0.25);
+}
+.pool-card h3 {
+  font-size: 17px; color: var(--accent); margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.pool-card h3 .count { font-size: 13px; color: var(--muted); font-weight: 400; }
+.pool-toolbar {
+  display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+}
+.pool-toolbar button {
+  font-family: inherit; font-size: 12px; padding: 6px 16px;
+  border-radius: 16px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: all 0.15s;
+}
+.pool-toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+.pool-toolbar button.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pool-list {
+  flex: 1; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 5px; align-content: start;
+}
+.pool-item {
+  display: flex; align-items: center; gap: 6px;
+  background: #faf9fd; border-radius: 8px; padding: 5px 8px;
+  border: 1px solid transparent; transition: all 0.15s;
+}
+.pool-item:hover { border-color: var(--border); }
+.pool-item .idx {
+  font-size: 10px; color: var(--muted); min-width: 20px; text-align: right;
+}
+.pool-item input {
+  flex: 1; font-family: inherit; font-size: 12px; padding: 3px 6px;
+  border-radius: 4px; border: 1px solid transparent; background: transparent;
+  color: var(--ink); outline: none; min-width: 0;
+}
+.pool-item input:hover { border-color: var(--border); }
+.pool-item input:focus { border-color: var(--accent); background: #fff; }
+.pool-item .del {
+  font-size: 14px; color: #ccc; cursor: pointer; padding: 0 4px;
+  line-height: 1; transition: color 0.15s;
+}
+.pool-item .del:hover { color: var(--warm); }
+.pool-close {
+  margin-top: 12px; text-align: center;
+}
+.pool-close button {
+  font-family: inherit; font-size: 13px; padding: 7px 28px;
+  border-radius: 20px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .pool-list { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="app" @click="onGlobalClick">
+
+  <!-- Toast -->
+  <div v-if="toast" class="toast">{{ toast }}</div>
+
+  <!-- ═══ 弹出菜单 ═══ -->
+  <div
+    v-if="popover.show"
+    class="popover"
+    :style="{ left: popover.x + 'px', top: popover.y + 'px' }"
+    @click.stop
+  >
+    <div class="pop-title">选择晋级者</div>
+    <div class="pop-options">
+      <button
+        v-for="(opt, i) in popover.options"
+        :key="i"
+        class="pop-opt"
+        @click="pickPopover(opt)"
+      >
+        <span class="opt-label">{{ i === 0 ? 'A' : 'B' }}</span>{{ opt }}
+      </button>
+      <div class="pop-divider">或自定义</div>
+      <div class="pop-input-row">
+        <input
+          ref="popInput"
+          v-model="popover.custom"
+          placeholder="输入名称…"
+          @keydown.enter="submitCustom"
+        />
+        <button @click="submitCustom">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 对战浮层 ═══ -->
+  <div v-if="battle.active" class="battle-overlay" @click.self="battle.active=false">
+    <div class="battle-card">
+      <div class="battle-round">{{ battle.roundLabel }}</div>
+      <div class="battle-prompt">你更喜欢哪一首？</div>
+      <div class="battle-choices">
+        <div class="battle-choice" @click="pickBattle(0)">
+          <span class="label">A</span>
+          <span class="name">{{ battle.left.text }}</span>
+        </div>
+        <div class="battle-choice" @click="pickBattle(1)">
+          <span class="label">B</span>
+          <span class="name">{{ battle.right.text }}</span>
+        </div>
+      </div>
+      <button class="battle-close" @click="battle.active=false">返回总览</button>
+    </div>
+  </div>
+
+  <!-- ═══ 分享弹窗 ═══ -->
+  <div v-if="shareOpen" class="modal-mask" @click.self="shareOpen=false">
+    <div class="modal-card">
+      <h3>📋 我的本命歌单战绩</h3>
+      <textarea readonly ref="shareTA" @click="$refs.shareTA.select()">{{ shareText }}</textarea>
+      <div class="btns">
+        <button @click="shareOpen=false">关闭</button>
+        <button class="primary" @click="doCopy">📋 一键复制</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 对战池弹窗 ═══ -->
+  <div v-if="poolOpen" class="pool-overlay" @click.self="poolOpen=false">
+    <div class="pool-card">
+      <h3>🎯 对战池 <span class="count">{{ pool.length }} 个单位</span></h3>
+      <div class="pool-toolbar">
+        <button @click="poolShuffle">🎲 随机顺序</button>
+        <button @click="poolAdd">＋ 添加</button>
+        <button class="accent" @click="poolSave">✓ 应用并重置</button>
+      </div>
+      <div class="pool-list">
+        <div v-for="(item, i) in pool" :key="i" class="pool-item">
+          <span class="idx">{{ i + 1 }}</span>
+          <input v-model="item.text" />
+          <span class="del" @click="poolRemove(i)" title="删除">✕</span>
+        </div>
+      </div>
+      <div class="pool-close">
+        <button @click="poolOpen=false">关闭（不应用）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 主界面 ═══ -->
+  <div class="header">
+    <h1>🎵 极限二选一</h1>
+    <div class="sub">64 首歌，选出你唯一的热爱</div>
+    <div class="toolbar">
+      <button class="primary" @click="startBattle" :disabled="allDone">⚡ 对战模式</button>
+      <button @click="openPool">🎯 对战池</button>
+      <button @click="openShare">💌 分享战绩</button>
+      <span class="sep"></span>
+      <button @click="resetAll">🔄 重新来过</button>
+    </div>
+    <div class="hint">💡 点击虚线空格选择晋级者 · 单击格子编辑文字</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar">
+      <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
+    </div>
+    <span class="progress-label">{{ progressLabel }}</span>
+  </div>
+
+  <!-- ═══ Bracket ═══ -->
+  <div class="scroll-wrap">
+    <div class="bracket">
+      <template v-for="(round, ri) in rounds" :key="ri">
+        <div v-if="ri < rounds.length - 1" class="connectors">
+          <div
+            v-for="(s, si) in round" :key="si"
+            class="conn-dot" :class="{ merge: si % 2 === 0 }"
+            :style="{ height: slotHeights[ri] + 'px' }"
+          ></div>
+        </div>
+        <div :class="['round', 's' + round.length]">
+          <div class="round-head"><span>{{ roundLabels[ri] }}</span></div>
+          <div
+            v-for="(s, si) in round" :key="si"
+            class="slot"
+            :class="{
+              champion: ri === rounds.length - 1 && s.text !== '🏆 冠军',
+              empty: s.text === '?' || s.text === '🏆 冠军',
+              popper: popover.target === s,
+              editing: editing === s,
+            }"
+            :style="{ height: slotHeights[ri] + 'px' }"
+            @click.stop="onSlotClick(s, ri, si, $event)"
+          >
+            <input
+              v-if="editing === s"
+              v-model="s.text"
+              @blur="endEdit"
+              @keydown.enter="endEdit"
+              @keydown.esc="endEdit"
+              @click.stop
+              autofocus
+            />
+            <span v-else class="text" :class="{ ghost: s.text === '?' }">
+              {{ s.text === '?' ? '' : s.text }}
+            </span>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, nextTick, computed } = Vue;
+
+const SONGS = [
+  "眉间不点砂","春风来","倒转六十四亿年","夏虫",
+  "蝶变","天行健","绝体绝命","八辈子",
+  "万丈古意","人是猫","再声 Recall","天星问",
+  "光与影的告白","中华墨水镜","上山岗","镜的猜想",
+  "三寸言","千物女","桃花笑","阴阳先生",
+  "大戟乾元","反乌托邦 Pt.2","中华粘土娘","霜雪千年",
+  "追光使者","枫水船","普通 DISCO","珍珠",
+  "月华舞","非人哉","千年食谱颂","66CCFF",
+  "大小姐和大少爷的反派生涯","万分之一的光","I LOVE YOU","歌行四方",
+  "深夜书店","霜雪千年","扬旗鸣鼓","达拉崩吧",
+  "一羊一羊","云山深处","纯白","沈梦九州",
+  "下尊马","记不完的名字","风之子","三月雨",
+  "一花依世界","山巅","深夜诗人","勾指起誓",
+  "二十三","中华铄金娘","狐言","为了你唱下去",
+  "蝙蝠","不落不落","挡灯路","洛天依投食歌",
+  "雪山之眼","芒芒？","未命名 dox","相由心生",
+];
+
+const ROUND_LABELS = ['64 进 32','32 进 16','16 进 8','8 进 4','半决赛','决赛','👑 冠军'];
+
+createApp({
+  setup() {
+    function mkl(n, fill) {
+      return Array.from({ length: n }, (_, i) => reactive({ text: fill || '?', idx: i }));
+    }
+    const r0 = mkl(64);
+    SONGS.forEach((s, i) => { r0[i].text = s; });
+    const rounds = reactive([r0, mkl(32), mkl(16), mkl(8), mkl(4), mkl(2), mkl(1, '🏆 冠军')]);
+
+    const editing = ref(null);
+    const toast = ref('');
+    const poolOpen = ref(false);
+    const pool = reactive(SONGS.map((s, i) => reactive({ text: s })));
+    const shareOpen = ref(false);
+    const shareText = ref('');
+    const slotHeights = [38, 38, 42, 48, 56, 66, 80];
+
+    // ── 弹出菜单 ──
+    const popover = reactive({
+      show: false,
+      x: 0, y: 0,
+      target: null,       // 被点击的 slot
+      options: [],        // 两个候选项的文字
+      custom: '',
+    });
+    const popInput = ref(null);
+
+    // ── 对战 ──
+    const battle = reactive({
+      active: false,
+      roundIdx: 0, slotIdx: 0,
+      left: { text: '' }, right: { text: '' },
+      roundLabel: '',
+    });
+
+    function isUnfilled(s) {
+      return s.text === '?' || s.text === '🏆 冠军';
+    }
+
+    // 获取某个 slot 对应的"上一轮两个候选项" ---
+    function getParentOptions(s) {
+      for (let ri = 1; ri < rounds.length; ri++) {
+        const idx = rounds[ri].indexOf(s);
+        if (idx < 0) continue;
+        const prev = rounds[ri - 1];
+        const a = prev[idx * 2];
+        const b = prev[idx * 2 + 1];
+        if (a && b && a.text !== '?' && b.text !== '?') {
+          return [a.text, b.text];
+        }
+        return null; // 上一轮还没填好
+      }
+      return null;
+    }
+
+    // ── 点击 slot ──
+    function onSlotClick(s, ri, si, ev) {
+      if (editing.value === s) return;
+
+      // 关闭 popover（如果开着）
+      if (popover.show) closePopover();
+
+      // 空格 → 弹出菜单选择晋级
+      if (isUnfilled(s) && ri > 0) {
+        const opts = getParentOptions(s);
+        if (!opts) {
+          showToast('请先完成上一轮的选择');
+          return;
+        }
+        openPopover(s, opts, ev);
+        return;
+      }
+
+      // 有内容的格子 → 单击编辑
+      startEdit(s);
+    }
+
+    // ── popover ──
+    function openPopover(s, opts, ev) {
+      const rect = ev.currentTarget.getBoundingClientRect();
+      popover.show = true;
+      popover.target = s;
+      popover.options = opts;
+      popover.custom = '';
+      // 定位在格子右侧
+      const pw = 190;
+      popover.x = Math.min(rect.right + 8, window.innerWidth - pw - 16);
+      popover.y = Math.min(rect.top, window.innerHeight - 220);
+      nextTick(() => {
+        if (popInput.value) popInput.value.focus();
+      });
+    }
+
+    function closePopover() {
+      popover.show = false;
+      popover.target = null;
+      popover.options = [];
+      popover.custom = '';
+    }
+
+    function pickPopover(text) {
+      if (popover.target) {
+        popover.target.text = text;
+        showToast(`✨ 「${text}」晋级！`);
+      }
+      closePopover();
+    }
+
+    function submitCustom() {
+      const val = popover.custom.trim();
+      if (!val) return;
+      if (popover.target) {
+        popover.target.text = val;
+        showToast(`✨ 「${val}」已填入`);
+      }
+      closePopover();
+    }
+
+    // ── 全局点击关闭 ──
+    function onGlobalClick() {
+      if (popover.show) closePopover();
+    }
+
+    // ── 编辑 ──
+    function startEdit(s) {
+      editing.value = s;
+      nextTick(() => {
+        const inp = document.querySelector('.slot.editing input');
+        if (inp) inp.select();
+      });
+    }
+    function endEdit() { editing.value = null; }
+
+    // ── 对战模式 ──
+    function firstIncompleteRound() {
+      for (let ri = 0; ri < rounds.length - 1; ri++) {
+        const r = rounds[ri];
+        for (let si = 0; si < r.length; si += 2) {
+          if (r[si].text !== '?' && r[si + 1]?.text !== '?') {
+            const dst = rounds[ri + 1][Math.floor(si / 2)];
+            if (isUnfilled(dst)) return { ri, si };
+          }
+        }
+      }
+      return null;
+    }
+
+    const allDone = computed(() => rounds[6][0].text !== '🏆 冠军');
+
+    const progressPct = computed(() => {
+      let filled = 0;
+      for (let ri = 1; ri < rounds.length; ri++) {
+        filled += rounds[ri].filter(s => s.text !== '?').length;
+      }
+      if (rounds[6][0].text !== '🏆 冠军') filled += 1;
+      return Math.round((filled / 63) * 100);
+    });
+    const progressLabel = computed(() => progressPct.value >= 100 ? '已完成 ✨' : `进度 ${progressPct.value}%`);
+
+    function startBattle() {
+      const next = firstIncompleteRound();
+      if (!next) { showToast('🎉 所有对战已完成！'); return; }
+      const r = rounds[next.ri];
+      battle.active = true;
+      battle.roundIdx = next.ri;
+      battle.slotIdx = next.si;
+      battle.left  = r[next.si];
+      battle.right = r[next.si + 1];
+      battle.roundLabel = ROUND_LABELS[next.ri];
+    }
+
+    function promoteSlot(srcRi, startSi, winner) {
+      rounds[srcRi + 1][Math.floor(startSi / 2)].text = winner.text;
+    }
+
+    function pickBattle(which) {
+      const winner = which === 0 ? battle.left : battle.right;
+      promoteSlot(battle.roundIdx, battle.slotIdx, winner);
+      showToast(`✨ 「${winner.text}」晋级！`);
+      const next = firstIncompleteRound();
+      if (!next) { battle.active = false; showToast('🎉 冠军诞生！'); return; }
+      const r = rounds[next.ri];
+      battle.roundIdx = next.ri;
+      battle.slotIdx = next.si;
+      battle.left  = r[next.si];
+      battle.right = r[next.si + 1];
+      battle.roundLabel = ROUND_LABELS[next.ri];
+    }
+
+    // ── toast ──
+    let tt;
+    function showToast(msg) {
+      toast.value = msg;
+      clearTimeout(tt);
+      tt = setTimeout(() => { toast.value = ''; }, 2000);
+    }
+
+    // ── 分享 ──
+    function buildShare() {
+      const lines = ['🎵 我的极限二选一 · 本命歌单战绩', ''];
+      const labels = ['64强','32强','16强','8强','半决赛','决赛','🏆 冠军'];
+      rounds.forEach((r, i) => {
+        const names = r.map(s => s.text === '?' ? '（未定）' : s.text);
+        lines.push(`【${labels[i]}】 ${names.join('  |  ')}`);
+      });
+      return lines.join('\n');
+    }
+    function openShare() { shareText.value = buildShare(); shareOpen.value = true; }
+    async function doCopy() {
+      try {
+        await navigator.clipboard.writeText(shareText.value);
+        showToast('✅ 已复制，去和同好分享吧！');
+      } catch {
+        const ta = document.querySelector('.modal-card textarea');
+        if (ta) { ta.select(); document.execCommand('copy'); showToast('✅ 已复制！'); }
+      }
+      shareOpen.value = false;
+    }
+
+    // ── 对战池 ──
+    function openPool() { poolOpen.value = true; }
+
+    function poolShuffle() {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i].text, pool[j].text] = [pool[j].text, pool[i].text];
+      }
+      showToast('🎲 已随机打乱');
+    }
+
+    function poolAdd() {
+      pool.push(reactive({ text: '新单位' }));
+    }
+
+    function poolRemove(i) {
+      if (pool.length <= 2) { showToast('至少保留 2 个单位'); return; }
+      pool.splice(i, 1);
+    }
+
+    function poolSave() {
+      // 填充或截断到 64
+      const names = pool.map(p => p.text.trim()).filter(Boolean);
+      while (names.length < 64) names.push('?');
+      const final = names.slice(0, 64);
+      // 更新 bracket 第一列
+      final.forEach((t, i) => { rounds[0][i].text = t; });
+      // 重置后续列
+      for (let ri = 1; ri < rounds.length; ri++) rounds[ri].forEach(s => { s.text = '?'; });
+      rounds[6][0].text = '🏆 冠军';
+      editing.value = null;
+      closePopover();
+      battle.active = false;
+      poolOpen.value = false;
+      showToast('✅ 已应用对战池');
+    }
+
+    function resetAll() {
+      // 从原始 SONGS 恢复 pool
+      pool.length = 0;
+      SONGS.forEach((s, i) => pool.push(reactive({ text: s })));
+      // 恢复 bracket
+      for (let ri = 1; ri < rounds.length; ri++) rounds[ri].forEach(s => { s.text = '?'; });
+      rounds[6][0].text = '🏆 冠军';
+      SONGS.forEach((s, i) => { rounds[0][i].text = s; });
+      editing.value = null;
+      closePopover();
+      battle.active = false;
+      showToast('🔄 已重置');
+    }
+
+    return {
+      rounds, editing, toast, poolOpen, pool,
+      shareOpen, shareText,
+      slotHeights, roundLabels: ROUND_LABELS,
+      popover, popInput,
+      battle, allDone, progressPct, progressLabel,
+      onSlotClick,
+      pickPopover, submitCustom, onGlobalClick,
+      startEdit, endEdit,
+      startBattle, pickBattle,
+      openShare, doCopy, resetAll,
+      openPool, poolShuffle, poolAdd, poolRemove, poolSave,
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
