@@ -15,7 +15,7 @@ const {
   onSlotClick, closePopover, pickPopover, submitCustom,
   startEdit, endEdit,
   startBattle, pickBattle,
-  poolShuffle, poolReroll, poolTogglePin, poolAdd, poolClear, poolAddFromLib, poolImport, poolRemove, poolSave,
+  poolShuffle, poolReroll, poolImportLegend, poolTogglePin, poolAdd, poolClear, poolAddFromLib, poolImport, poolRemove, poolSave,
   resetAll, openShare, doCopy, saveImage, shareImage,
   slotClass,
 } = useTournament()
@@ -28,7 +28,7 @@ const {
   <!-- 各弹窗 -->
   <PopoverMenu :popover="popover" @pick="pickPopover" @custom="submitCustom" @close="closePopover" />
   <BattleMode v-if="battle.active" :battle="battle" @pick="pickBattle" @close="battle.active = false" />
-  <PoolManager v-if="poolOpen" :pool="pool" @shuffle="poolShuffle" @reroll="poolReroll" @toggle-pin="poolTogglePin" @add="poolAdd" @clear="poolClear" @add-from-lib="poolAddFromLib" @import="poolImport" @remove="poolRemove" @save="poolSave" @close="poolOpen = false" />
+  <PoolManager v-if="poolOpen" :pool="pool" @shuffle="poolShuffle" @reroll="poolReroll" @import-legend="poolImportLegend" @toggle-pin="poolTogglePin" @add="poolAdd" @clear="poolClear" @add-from-lib="poolAddFromLib" @import="poolImport" @remove="poolRemove" @save="poolSave" @close="poolOpen = false" />
   <ShareModal v-if="shareOpen" :text="shareText" :image="shareImage" @copy="doCopy" @save="saveImage" @close="shareOpen = false" />
 
   <!-- 头部 -->

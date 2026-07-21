@@ -87,9 +87,10 @@ export function useTournament() {
     if (editing.value === s) return
     if (popover.show) closePopover()
 
-    if (isUnfilled(s) && ri > 0) {
+    // 非第一列且有父级选项 → 弹出选择菜单（可重复选择）
+    if (ri > 0) {
       const opts = getParentOptions(s)
-      if (!opts) { startEdit(s); return }  // 上一轮没选完 → 允许手动编辑
+      if (!opts) { startEdit(s); return }
       const rect = ev.currentTarget.getBoundingClientRect()
       popover.show = true; popover.target = s; popover.options = opts; popover.custom = ''
       const isMobile = window.innerWidth < 480
@@ -204,6 +205,15 @@ export function useTournament() {
     pool.length = 0
     for (let i = 0; i < 64; i++) pool.push(reactive({ text: '?', pinned: false }))
     showToast('🗑️ 已清空对战池')
+  }
+
+  // 从曲库随机导入 64 首传说/神话曲
+  function poolImportLegend() {
+    const legend = SONG_LIBRARY.filter(s => s.category === 'myth' || s.category === 'legend')
+    const picks = shuffled(legend).slice(0, 64).map(s => s.name)
+    pool.length = 0
+    picks.forEach(s => pool.push(reactive({ text: s, pinned: false })))
+    showToast(`⭐ 已导入 ${picks.length} 首传说/神话曲`)
   }
 
   function poolAdd() { pool.push(reactive({ text: '新单位', pinned: false })) }
@@ -385,7 +395,7 @@ export function useTournament() {
     onSlotClick, closePopover, pickPopover, submitCustom,
     startEdit, endEdit,
     startBattle, pickBattle,
-    poolShuffle, poolReroll, poolTogglePin, poolAdd, poolClear, poolAddFromLib, poolExport, poolImport, poolRemove, poolSave,
+    poolShuffle, poolReroll, poolImportLegend, poolTogglePin, poolAdd, poolClear, poolAddFromLib, poolExport, poolImport, poolRemove, poolSave,
     resetAll, openShare, doCopy, saveImage, shareImage,
     slotClass,
   }

@@ -5,7 +5,7 @@ import { SONG_LIBRARY, YEARS } from '../songLibrary.js'
 const props = defineProps({
   pool: Array,
 })
-const emit = defineEmits(['shuffle', 'reroll', 'togglePin', 'add', 'clear', 'addFromLib', 'import', 'remove', 'save', 'close'])
+const emit = defineEmits(['shuffle', 'reroll', 'importLegend', 'togglePin', 'add', 'clear', 'addFromLib', 'import', 'remove', 'save', 'close'])
 
 const tab = ref('library')
 const fileInput = ref(null)
@@ -116,6 +116,7 @@ function doImport() {
       <div v-if="tab === 'pool'" class="pool-section">
         <div class="pool-toolbar">
           <button class="accent" @click="emit('reroll')">🎰 从曲库重抽</button>
+          <button @click="emit('importLegend')">⭐ 传说曲导入</button>
           <button @click="emit('shuffle')">🎲 打乱顺序</button>
           <button @click="emit('add')">＋ 自定义</button>
           <button @click="emit('clear')">🗑️ 清空</button>

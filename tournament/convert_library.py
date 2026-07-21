@@ -84,13 +84,27 @@ while i < len(lines):
                 continue
             if name in ('洛天依', '部分', 'Template'):
                 continue
-            # Deduplicate: key = name + year + category
             key = f"{name}|{current_year}|{cat}"
             if key not in seen:
                 seen.add(key)
                 songs.append({"name": name, "year": int(current_year), "category": cat})
 
     i += 1
+
+# ── 去重：同歌名保留最高等级、最早年份 ──
+rank = {'myth': 0, 'legend': 1, 'hall': 2, 'sub-hall': 3}
+best = {}
+for s in songs:
+    n = s['name']
+    if n not in best:
+        best[n] = s
+    else:
+        cur_r = rank.get(best[n]['category'], 99)
+        new_r = rank.get(s['category'], 99)
+        if new_r < cur_r or (new_r == cur_r and s['year'] < best[n]['year']):
+            best[n] = s
+songs = list(best.values())
+print(f"After dedup: {len(songs)} songs")
 
 # Write JS module
 def js_str(s):
